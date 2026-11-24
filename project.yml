@@ -1,0 +1,68 @@
+# XcodeGen spec — generates SnapAssist.xcodeproj with a proper macOS app target.
+#   brew install xcodegen && xcodegen generate && open SnapAssist.xcodeproj
+# (Alternatively open Package.swift directly in Xcode, or use scripts/build-app.sh.)
+name: SnapAssist
+options:
+  bundleIdPrefix: com.snapassist
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ARCHS: "$(ARCHS_STANDARD)"          # arm64 + x86_64 for Release archives
+    ONLY_ACTIVE_ARCH[config=Debug]: YES
+    ENABLE_HARDENED_RUNTIME: YES
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""                 # set your Team ID for Developer ID signing
+targets:
+  SnapAssistCore:
+    type: framework
+    platform: macOS
+    sources:
+      - Sources/SnapAssistCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.snapassist.SnapAssistCore
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
+  SnapAssist:
+    type: application
+    platform: macOS
+    sources:
+      - Sources/SnapAssist
+      - path: Resources/AppIcon.icns
+        buildPhase: resources
+    dependencies:
+      - target: SnapAssistCore
+      - sdk: Carbon.framework
+      - sdk: ServiceManagement.framework
+    settings:
+      base:
+        PRODUCT_NAME: SnapAssist
+        PRODUCT_BUNDLE_IDENTIFIER: com.snapassist.SnapAssist
+        INFOPLIST_FILE: Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Resources/SnapAssist.entitlements
+        ENABLE_APP_SANDBOX: NO
+        COMBINE_HIDPI_IMAGES: YES
+      configs:
+        Release:
+          SWIFT_OPTIMIZATION_LEVEL: "-O"
+          DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+  CoreChecks:
+    type: tool
+    platform: macOS
+    sources:
+      - Sources/CoreChecks
+    dependencies:
+      - target: SnapAssistCore
+schemes:
+  SnapAssist:
+    build:
+      targets:
+        SnapAssist: all
+    run:
+      config: Debug
+    archive:
+      config: Release
